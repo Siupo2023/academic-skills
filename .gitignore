@@ -1,0 +1,8 @@
+# Local skill-manager state and installed dependency copies
+.agents/
+skills-lock.json
+zotero/
+
+# Python runtime artifacts
+__pycache__/
+*.py[cod]

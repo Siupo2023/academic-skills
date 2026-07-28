@@ -1,25 +1,24 @@
-# 第2章 相关研究综述
+# 注意力机制发展综述（测试文档）
 
 ## 2.1 传统注意力机制
 
-注意力机制最早由 Bahdanau 等人（2014）提出，用于机器翻译任务。它通过动态地为源句子的每个词分配权重，从而提升翻译质量。Luong 等人（2015）进一步改进了注意力机制，提出了全局和局部注意力。这些方法在机器翻译、图像描述生成等任务中取得了很好的效果。
+注意力机制最早由 Bahdanau et al. (2014) 在 Seq2Seq 模型中提出，用于解决编码器-解码器结构中的长距离依赖问题。Luong et al. (2015) 进一步改进了注意力机制，提出了全局注意力和局部注意力两种变体。这些工作为后续的注意力机制发展奠定了基础。
 
-Transformer 模型由 Vaswani 等人（2017）提出，完全基于注意力机制，摒弃了传统的循环神经网络。Transformer 使用多头注意力机制，能够捕捉不同子空间的特征。BERT（Devlin et al., 2018）基于 Transformer 架构，通过预训练和微调的方式，在多个 NLP 任务中取得了突破性进展。
+## 2.2 Transformer架构
 
-## 2.2 自注意力机制
+Transformer 架构由 Vaswani et al. (2017) 提出，完全基于注意力机制，摒弃了传统的循环和卷积结构。Transformer 通过多头注意力和位置编码实现了并行计算，大大提高了训练效率。该架构在机器翻译任务上取得了优异效果，并在后续的研究中被广泛应用于各种NLP任务。
 
-自注意力机制是 Transformer 的核心组件。它能够捕捉序列中任意两个位置之间的关系，不受距离限制。相比于传统的注意力机制，自注意力机制不需要额外的编码器-解码器结构。
+## 2.3 BERT预训练模型
 
-自注意力机制在许多任务中都表现优异。例如，在机器翻译中，自注意力机制能够更好地处理长距离依赖关系。在文本分类任务中，自注意力机制能够捕捉关键词和分类标签之间的关系。
+BERT (Bidirectional Encoder Representations from Transformers) 由 Devlin et al. (2018) 提出，是基于Transformer架构的预训练模型。BERT 使用掩码语言模型和下一句预测两种预训练任务，在大规模文本上预训练后可以应用于各种下游任务。BERT 在多项NLP任务上取得了state-of-the-art的效果。
 
-## 2.3 Transformer 架构
+BERT 的预训练方法包括两种主要的预训练任务：掩码语言模型（Masked Language Model, MLM）和下一句预测（Next Sentence Prediction, NSP）。MLM 随机掩盖输入文本中的部分token，要求模型预测这些被掩盖的token；NSP 则要求模型判断两个句子是否是连续的。
 
-Transformer 模型由编码器和解码器组成。编码器包含多层自注意力和前馈神经网络，解码器除了自注意力外，还包含编码器-解码器注意力。BERT 使用双向 Transformer 编码器，能够同时利用上下文信息。
+通过预训练-微调的范式，BERT在各种NLP任务上取得了显著的效果提升，包括文本分类、命名实体识别、问答系统等。
 
-BERT 通过预训练两个任务：掩码语言建模和下一句预测。这使得 BERT 能够学习到丰富的语言表示。在多个 NLP 任务中，BERT 取得了 state-of-the-art 的效果。BERT 的成功证明了预训练语言模型的有效性。
+## 参考文献
 
-## 2.4 注意力机制的应用
-
-注意力机制广泛应用于自然语言处理、计算机视觉等领域。在 NLP 中，注意力机制用于机器翻译、文本摘要、问答系统等任务。在计算机视觉中，注意力机制用于图像分类、目标检测等任务。
-
-注意力机制的一个重要应用是解释深度学习模型的决策过程。通过可视化注意力权重，我们可以了解模型关注了哪些输入特征。
+- Bahdanau, D., Cho, K., & Bengio, Y. (2014). Neural machine translation by jointly learning to align and translate. arXiv preprint arXiv:1409.0473.
+- Luong, M. T., Pham, H., & Manning, C. D. (2015). Effective approaches to attention-based neural machine translation. arXiv preprint arXiv:1508.04025.
+- Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., ... & Polosukhin, I. (2017). Attention is all you need. Advances in neural information processing systems, 30.
+- Devlin, J., Chang, M. W., Lee, K., & Toutanova, K. (2018). Bert: Pre-training of deep bidirectional transformers for language understanding. arXiv preprint arXiv:1810.04805.

@@ -6,6 +6,7 @@ import argparse
 import os
 import time
 import xml.etree.ElementTree as ET
+import re
 
 S2_BASE_URL = "https://api.semanticscholar.org/graph/v1"
 OA_BASE_URL = "https://api.openalex.org"
@@ -287,7 +288,7 @@ def deduplicate_by_doi(all_results):
     seen_dois = set()
     unique = []
     no_doi = []
-    
+
     for result in all_results:
         doi = result.get("doi")
         if doi:
@@ -299,8 +300,69 @@ def deduplicate_by_doi(all_results):
         else:
             # Keep results without DOI (can't dedupe)
             no_doi.append(result)
-    
+
     return unique + no_doi
+
+def keyword_calibrate(keywords, field=None):
+    """
+    校准关键词在学术界的常用表达
+    通过多源API验证并推荐学术化表达
+    """
+    keywords_list = [k.strip() for k in keywords.split(",") if k.strip()]
+    recommendations = {}
+
+    for keyword in keywords_list:
+        rec = {"original": keyword, "field": field, "suggestions": []}
+        query = f"{keyword} {field}".strip() if field else keyword
+
+        # 用多个源搜索，看返回的相关论文标题用什么表达
+        sources = [
+            search_s2(query, limit=3),
+            search_oa(query, limit=3),
+        ]
+
+        # 分析高频相关词汇
+        all_titles = []
+        source_errors = []
+        for src in sources:
+            if src.get("error"):
+                source_errors.append(src["error"])
+            for paper in src.get("data", [])[:5]:
+                title = paper.get("title", "")
+                if title:
+                    all_titles.append(title.lower())
+
+        # 简化的关键词提取（找高频词）
+        from collections import Counter
+        stopwords = {
+            "the", "and", "for", "are", "but", "not", "you", "all", "can",
+            "had", "her", "was", "one", "our", "out", "with", "from", "this",
+            "that", "using", "based", "study",
+        }
+        keyword_words = set(re.findall(r'\b[a-zA-Z]{3,}\b', keyword.lower()))
+        words = []
+        for title in all_titles:
+            # 提取单词（去除常见停用词）
+            for word in re.findall(r'\b[a-zA-Z]{3,}\b', title):
+                if word not in stopwords and word not in keyword_words:
+                    words.append(word)
+
+        word_counts = Counter(words).most_common(10)
+
+        if word_counts:
+            top_suggestions = [word for word, _ in word_counts][:3]
+            rec["suggestions"] = top_suggestions
+
+        keyword_lower = keyword.lower()
+        rec["matching_titles"] = sum(keyword_lower in title for title in all_titles)
+        rec["is_standard"] = rec["matching_titles"] > 0
+        rec["titles_checked"] = len(all_titles)
+        if source_errors:
+            rec["source_errors"] = source_errors
+
+        recommendations[keyword] = rec
+
+    return recommendations
 
 def main():
     parser = argparse.ArgumentParser(description="Multi-Source Academic Search Tool")
@@ -310,13 +372,18 @@ def main():
     search_parser = subparsers.add_parser("search", help="Search for papers")
     search_parser.add_argument("query", help="Search query")
     search_parser.add_argument("--limit", type=int, default=10, help="Max results per source")
-    search_parser.add_argument("--source", choices=["s2", "oa", "cr", "pm", "both", "all"], default="oa", 
+    search_parser.add_argument("--source", choices=["s2", "oa", "cr", "pm", "both", "all"], default="oa",
                                help="Source: s2 (Semantic Scholar), oa (OpenAlex), cr (Crossref), pm (PubMed)")
     search_parser.add_argument("--dedupe", action="store_true", help="Deduplicate results by DOI (auto-enabled for multi-source)")
 
     # Details (S2)
     details_parser = subparsers.add_parser("details", help="Get paper details (S2)")
     details_parser.add_argument("id", help="Paper ID (DOI, S2ID)")
+
+    # Keyword Calibrate (NEW)
+    calibrate_parser = subparsers.add_parser("keyword-calibrate", help="Calibrate academic keywords")
+    calibrate_parser.add_argument("--keywords", required=True, help="Keywords to calibrate (comma-separated)")
+    calibrate_parser.add_argument("--field", help="Research field for context")
 
     args = parser.parse_known_args()[0]
 
@@ -326,7 +393,7 @@ def main():
         if args.source in ["oa", "both", "all"]: output["openalex"] = search_oa(args.query, args.limit)
         if args.source in ["cr", "all"]: output["crossref"] = search_cr(args.query, args.limit)
         if args.source in ["pm", "all"]: output["pubmed"] = search_pm(args.query, args.limit)
-        
+
         # Flatten if only one source
         if len(output) == 1:
             print(json.dumps(list(output.values())[0], indent=2, ensure_ascii=False))
@@ -345,6 +412,14 @@ def main():
                 print(json.dumps(combined, indent=2, ensure_ascii=False))
             else:
                 print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "keyword-calibrate":
+        recommendations = keyword_calibrate(args.keywords, args.field)
+        result = {
+            "keywords_calibrated": len(recommendations),
+            "recommendations": recommendations
+        }
+        print(json.dumps(result, indent=2, ensure_ascii=False))
 
     elif args.command == "details":
         try:
